@@ -61,14 +61,14 @@ const awards=[
 const escapeHTML=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'","&#39;");
 const button=(op,label,cls='',disabled=false)=>'<button type=button data-op="'+op+'" class="'+cls+'" '+(disabled?'disabled':'')+'>'+label+'</button>';
 const api='https://lwhqvgdeankpdtjfkzkx.supabase.co/rest/v1/rpc/haas',key='sb_publishable_Dnv74rkiFVwaRHGKkNEvOQ_tZY71vIl';
-let s=null,page='join',draft,pos=0,notice,timer,seq=0,working=false,ctx,token=localStorage.getItem('hm.guest'),pin=sessionStorage.getItem('hm.host'),audio=false;
+let s=null,page='join',draft,pos=0,notice,timer,seq=0,working=false,ctx,token=localStorage.getItem('hm.guest'),pin=sessionStorage.getItem('hm.host')||localStorage.getItem('hm.remember'),audio=false;
 function msg(t){clearTimeout(notice);toast.textContent=t;toast.hidden=false;notice=setTimeout(()=>toast.hidden=true,4500)}
 function nav(p){page=p;main.hidden=p!=='deck';party.hidden=!main.hidden;if(p==='deck'){if(s?.phase===1)get('home').textContent='Voting is open · Party home';else get('home').textContent='Party home';}else paint();window.scrollTo(0,0)}
 get('home').onclick=()=>nav(s?'lobby':'join');
-function intro(host){return document.querySelector('article svg').outerHTML+'<small>Berkeley Haas MBA</small><h2>'+(host?'Host login':'Join the party')+'</h2><form id=login>'+(host?'<label>Private host key<input id=pin type=password autocomplete=off required></label><p class=fine>Use your private Supabase key on your own device. Keep this tab open.</p>':'<label>First name<input id=guest maxlength=32 required autocomplete=given-name placeholder="First name or nickname"></label><label>Event code<input id=code required maxlength=24 autocomplete=off autocapitalize=characters placeholder="Ask your host"></label><p class=fine>Your name appears on the ballot. Stay in this browser for your private inbox.</p>')+'<button class=action>'+(host?'Open dashboard':'Join the party')+'</button></form>'+button('deck','Play conversation cards')+button(host?'join':'login',host?'Back to guest login':'Host login','mini')}
+function intro(host){return document.querySelector('article svg').outerHTML+'<small>Berkeley Haas MBA</small><h2>'+(host?'Host login':'Join the party')+'</h2><form id=login>'+(host?'<label>Host password<input id=pin type=password autocomplete=current-password autocapitalize=none spellcheck=false required></label><label class=fine><input id=remember type=checkbox>Remember me for 48 hours on this device</label><p class=fine>Use only on your personal phone or computer.</p>':'<label>First name<input id=guest maxlength=32 required autocomplete=given-name placeholder="First name or nickname"></label><label>Event code<input id=code required maxlength=24 autocomplete=off autocapitalize=characters placeholder="Ask your host"></label><p class=fine>Your name appears on the ballot. Stay in this browser for your private inbox.</p>')+'<button class=action>'+(host?'Open dashboard':'Join the party')+'</button></form>'+button('deck','Play conversation cards')+button(host?(s?'lobby':'join'):'login',host?'Back':'Host login','mini')}
 function dashboard(){
 let p=s.phase,label=p===0?'Open voting':p===1?'Close voting':p===2?'Start ceremony':p===27?'Release private inboxes':p===28?'':p%2?'Reveal winner':'Next award or wrap up';
-return '<small>Host dashboard</small><h2>'+s.total+' at the party</h2><p>Guest code · <strong>'+escapeHTML(s.code)+'</strong></p><p>'+s.count+' ballots submitted · '+(s.total-s.count)+' pending</p><progress value="'+s.count+'" max="'+s.total+'"></progress>'+(p>=2?'<p>'+s.awards+' awards matched</p>':'')+(p>=3?ceremony():'')+(label?button('advance',label,'action'):'')+(s.notes?.length?'<details><summary>Review notes privately ('+s.notes.length+')</summary><p>Keep this screen off the projector.</p>'+s.notes.map((n,i)=>'<blockquote>'+escapeHTML(n)+'</blockquote>'+button('quote'+i,'Show this note to everyone')).join('')+'</details>':'')+button('sound',audio?'Drumroll on · Mute':'Enable drumroll','mini')+'<details><summary>Guest list</summary>'+s.roster.map(g=>'<div class=pair>'+escapeHTML(g.name)+(p===0&&g.id!==1?button('kick'+g.id,'Remove','mini'):'')+'</div>').join('')+'</details><hr>'+button('lobby','My player view','dark')+button('lock','Lock host dashboard','mini')+'<details><summary>Reset event</summary><p>Erases all guests, votes, notes and awards.</p>'+button('reset','Reset event')+'</details>'
+return '<small>Host dashboard</small><h2>'+s.total+' at the party</h2><p>Guest code · <strong>'+escapeHTML(s.code)+'</strong></p><p>'+s.count+' ballots submitted · '+(s.total-s.count)+' pending</p><progress value="'+s.count+'" max="'+s.total+'"></progress>'+(p>=2?'<p>'+s.awards+' awards matched</p>':'')+(p>=3?ceremony():'')+(label?button('advance',label,'action'):'')+(s.notes?.length?'<details><summary>Review notes privately ('+s.notes.length+')</summary><p>Keep this screen off the projector.</p>'+s.notes.map((n,i)=>'<blockquote>'+escapeHTML(n)+'</blockquote>'+button('quote'+i,'Show this note to everyone')).join('')+'</details>':'')+button('sound',audio?'Drumroll on · Mute':'Enable drumroll','mini')+'<details><summary>Guest list</summary>'+s.roster.map(g=>'<div class=pair>'+escapeHTML(g.name)+(p===0&&g.id!==1?button('kick'+g.id,'Remove','mini'):'')+'</div>').join('')+'</details><hr>'+button('lobby','My player view','dark')+button('lock','Lock host dashboard','mini')+(pin?.length===32?'<details><summary>Set host password</summary><form id=setup><label>New password<input type=password id=newpass required minlength=10 autocomplete=new-password autocapitalize=none></label><button class=dark>Save password</button><p class=fine>Signs out previous password sessions. Your private recovery key will still work.</p></form></details>':'')+'<details><summary>Reset event</summary><p>Erases all guests, votes, notes and awards.</p>'+button('reset','Reset event')+'</details>'
 }
 function ceremony(){
 let p=s.phase,i=Math.floor((p-1)/2)-1;
@@ -82,8 +82,8 @@ let a=awards[pos],v=draft[pos];return '<small>Award '+(pos+1)+' of 12</small><pr
 }
 function paint(){
 if(page==='deck')return;
-if(!s){panel.innerHTML=intro(page==='login');return}
-let p=s.phase,home=button('lobby','Party home'),host=s.host?button('admin','Host dashboard','mini'):'';
+if(!s||page==='login'){panel.innerHTML=intro(page==='login');return}
+let p=s.phase,home=button('lobby','Party home'),host=s.host?button('admin','Host dashboard','mini'):button('login','Host login','mini');
 let body='';
 if(page==='admin'&&s.host)body=dashboard();
 else if(page==='ballot'&&p===1)body=ballot();
@@ -106,10 +106,13 @@ let res=await fetch(api,{method:'POST',headers:{'Content-Type':'application/json
 if(n!==seq)return;
 if(!res.ok)throw Error('network');
 let next=await res.json();
-if(next.error){if(next.expired&&act==='sync'){sessionStorage.removeItem('hm.host');localStorage.removeItem('hm.guest');pin=token=s=null;nav('join')}msg(next.error);return}
+if(next.error){if(next.expired&&act==='sync'){if(pin){sessionStorage.removeItem('hm.host');localStorage.removeItem('hm.remember')}else{localStorage.removeItem('hm.guest');token=null}pin=s=null;status.textContent='';nav('join')}msg(next.error);return}
+if(act==='set_password'){paint();msg('Password saved.');return}
+if(act==='logout'){sessionStorage.removeItem('hm.host');localStorage.removeItem('hm.remember');pin=null;location.reload();return}
+if(act==='login'){pin=next.session;delete next.session;if(data.remember)localStorage.setItem('hm.remember',pin);else localStorage.removeItem('hm.remember');draft=null}
 let old=s;s=next;status.textContent=s.host?'Host · Abhinav':'Joined as '+s.name+' · Stay in this browser';
-if(!old||act==='join'){
-if(s.host){pin=data.pin||pin;sessionStorage.setItem('hm.host',pin)}else{token=data.token||token;localStorage.setItem('hm.guest',token)}
+if(!old||act==='join'||act==='login'){
+if(s.host){pin=data.pin||pin;if(localStorage.getItem('hm.remember')!==pin)sessionStorage.setItem('hm.host',pin);else sessionStorage.removeItem('hm.host')}else{token=data.token||token;localStorage.setItem('hm.guest',token)}
 nav(s.host?'admin':s.phase>=2?'show':location.hash?'deck':'lobby');return}
 if(act==='vote'){draft=null;nav('lobby');msg('Ballot saved. You can edit it until voting closes.');return}
 let change=old.phase!==s.phase;
@@ -117,11 +120,11 @@ if(change&&s.phase>=2&&s.phase<=26&&s.phase%2===0&&s.phase>=4)cheer();
 if(change&&s.phase!==1&&s.phase!==0&&page!=='admin'){if(m.open)m.close();nav('show')}
 else if(change&&s.phase===0){draft=null;nav(s.host?'admin':'lobby')}
 else if(change&&s.phase===1&&page!=='admin'){if(m.open)m.close();nav('lobby');msg('Voting is open!')}
-else if(act!=='sync'||change||old.rev!==s.rev||old.count!==s.count||old.roster.length!==s.roster.length||old.submitted!==s.submitted){if(page!=='ballot'&&page!=='review')paint();else if(old.roster.length!==s.roster.length)msg('New guest added. Revisit this question to refresh names.')}
+else if(act!=='sync'||change||old.rev!==s.rev||old.count!==s.count||old.roster.length!==s.roster.length||old.submitted!==s.submitted){if(page!=='ballot'&&page!=='review'&&page!=='login'&&!get('newpass')?.value)paint();else if(old.roster.length!==s.roster.length)msg('New guest added. Revisit this question to refresh names.')}
 }catch(err){status.textContent='Connection interrupted · '+(s||token||pin?'Retrying…':'Please try again.');if(act!=='sync')msg('Could not confirm. Check your connection and try again.')}
 finally{clearTimeout(timeout);working=false;if(s||token||pin)timer=setTimeout(()=>call(),document.hidden?14000:s?.phase>=2&&s?.phase<28?1800:s?.phase===28?30000:4500)}
 }
-panel.onsubmit=e=>{e.preventDefault();if(working)return;if(page==='login')call('join',{pin:get('pin').value.trim(),token:null});else call('join',{name:get('guest').value.trim(),code:get('code').value.trim(),token:token||crypto.randomUUID(),pin:null})};
+panel.onsubmit=e=>{e.preventDefault();if(working)return;if(e.target.id==='setup'){call('set_password',{password:get('newpass').value});return}if(page==='login'){const password=get('pin').value;if(/^[a-f0-9]{32}$/.test(password)&&!get('remember').checked)call('join',{pin:password,token:null});else call('login',{password,remember:get('remember').checked,token:null,pin:null})}else call('join',{name:get('guest').value.trim(),code:get('code').value.trim(),token:token||crypto.randomUUID(),pin:null})};
 panel.onchange=e=>{if(e.target.id==='pick'){let id=+e.target.value;draft[pos]=id?{id,note:'',share:false}:null;paint()}if(e.target.id==='shareNote')draft[pos].share=e.target.checked};
 panel.oninput=e=>{if(e.target.id==='note')draft[pos].note=e.target.value};
 panel.onclick=e=>{
@@ -131,7 +134,7 @@ if(op==='start'){draft=draft||structuredClone(s.ballot||Array(12).fill(null));po
 if(op==='prev'){nav(pos>0?(pos--,'ballot'):'rules');return}
 if(op==='next'){nav(pos===11?'review':(pos++,'ballot'));return}
 if(op.startsWith('edit')){pos=+op.slice(4);nav('ballot');return}
-if(op==='lock'){sessionStorage.removeItem('hm.host');location.reload();return}
+if(op==='lock'){if(working)msg('Please tap again in a moment.');else call('logout');return}
 if(op==='sound'){ctx??=new AudioContext();ctx.resume();audio=!audio;paint();return}
 if(['submit','advance','reset'].includes(op)||op.startsWith('quote')||op.startsWith('kick')){
 if(working){msg('Updating, please tap again in a moment.');return}
